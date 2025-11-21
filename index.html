@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>Class Resource Hub — Full</title>
+<style>
+@font-face { font-family: "Keifont"; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2107@1.1/keifont.woff") format("woff"); }
+:root{
+  --bg:#000;
+  --panel:#0f0f0f;
+  --muted:#666;
+  --accent:#fff;
+  --button:#2b2b2b;
+  --button-hover:#444;
+  --item-bg:#121212;
+  --danger:#b33;
+}
+html,body{height:100%;margin:0;padding:0;background:var(--bg);color:var(--accent);font-family:"Keifont","Yu Gothic","Meiryo",sans-serif;font-size:20px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+.wrap{min-height:100%;display:flex;align-items:flex-start;justify-content:center;padding:32px;box-sizing:border-box;}
+.panel{width:1100px;max-width:96%;background:var(--panel);border-radius:16px;padding:28px;box-sizing:border-box;box-shadow:0 12px 50px rgba(255,255,255,0.03);}
+
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+.brand{display:flex;flex-direction:column}
+.brand h1{margin:0;font-size:34px;}
+.brand .sub{color:var(--muted);font-size:14px}
+.controls{display:flex;gap:12px;flex-wrap:wrap}
+
+.page{display:none}
+.visible{display:block}
+
+input,textarea,select{width:640px;max-width:92%;padding:12px 14px;border-radius:10px;border:1px solid #222;background:#0b0b0b;color:var(--accent);margin:10px 0;box-sizing:border-box;font-size:18px;}
+textarea{min-height:120px;resize:vertical}
+button{background:var(--button);color:var(--accent);border:none;padding:12px 20px;border-radius:10px;cursor:pointer;font-size:16px}
+button:hover{background:var(--button-hover)}
+.small{font-size:13px;color:var(--muted)}
+.item{background:var(--item-bg);border-radius:12px;padding:16px;margin:12px 0;border:1px solid #222;display:block}
+.item h3{margin:0 0 6px 0;font-size:20px}
+.meta{color:var(--muted);font-size:14px;margin-bottom:8px}
+.right{float:right}
+.tag{display:inline-block;background:#222;padding:4px 8px;border-radius:8px;margin-right:6px;font-size:13px;color:var(--muted)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.col{flex:1;min-width:220px}
+
+.label{font-size:14px;color:var(--muted)}
+.danger{color:var(--danger)}
+
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);padding:20px;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.6);z-index:1000;width:90%;max-width:720px}
+.overlay{position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:900}
+
+.searchRow{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.smallBtn{padding:8px 12px;font-size:14px;border-radius:8px}
+.adminBox{border:1px dashed #2a2a2a;padding:12px;border-radius:8px;margin-top:12px}
+
+@media(max-width:900px){
+  .panel{padding:18px}
+  input,textarea,select{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <div class="header">
+      <div class="brand">
+        <h1>Class Resource Hub</h1>
+        <div class="sub">授業内で資料を共有・閲覧するためのクラスハブ（フル版）</div>
+      </div>
+      <div id="topControls" class="controls">
+        <span id="topUser" class="small"></span>
+      </div>
+    </div>
+
+    <!-- 利用者認証 -->
+    <div id="page-auth" class="page visible">
+      <input id="auth_learnerno" placeholder="学習者番号 (8桁)">
+      <input id="auth_code" type="password" placeholder="確認コード">
+      <div class="controls">
+        <button onclick="handleAuth()">利用者認証</button>
+        <button onclick="showPage('page-enroll')">新規利用登録</button>
+      </div>
+      <div id="auth_msg" class="small"></div>
+    </div>
+
+    <!-- 新規登録 -->
+    <div id="page-enroll" class="page">
+      <input id="enr_learnerno" placeholder="学習者番号（8桁）">
+      <input id="enr_code" type="password" placeholder="確認コード">
+      <div class="controls">
+        <button onclick="handleEnroll()">登録して自動ログイン</button>
+        <button onclick="showPage('page-auth')">戻る</button>
+      </div>
+      <div id="enr_msg" class="small"></div>
+    </div>
+
+    <!-- ホーム -->
+    <div id="page-home" class="page">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <div style="font-size:18px">ようこそ、<b id="home_user"></b> さん</div>
+          <div class="small" id="home_cs"></div>
+        </div>
+        <div class="row">
+          <button onclick="showPage('page-browse')">🔍 閲覧</button>
+          <button onclick="showPage('page-share')">📤 共有</button>
+          <button onclick="showPage('page-mylogs')">📘 自分の利用ログ</button>
+          <button onclick="showPage('page-profile')">👤 マイページ</button>
+          <button onclick="endSession()">終了</button>
+        </div>
+      </div>
+
+      <div class="adminBox" id="teacherBox" style="display:none">
+        <div style="font-weight:600">教員用設定</div>
+        <div class="row" style="margin-top:8px">
+          <button onclick="showPage('page-teacher')">教員用設定</button>
+          <button onclick="showFlags()">⚑ 要確認一覧</button>
+          <button onclick="showPage('page-alllogs')">📜 全利用ログ</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="small">注: 要確認タグが付いた資料は教員が確認できます。</div>
+    </div>
+
+    <!-- 閲覧（検索・フィルタ） -->
+    <div id="page-browse" class="page">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div style="font-size:22px">資料一覧</div>
+        <div class="small">検索・フィルタで近いものを表示</div>
+      </div>
+
+      <div class="searchRow">
+        <input id="browse_search" placeholder="資料名・提供者番号・タグで検索" oninput="renderBrowseList()">
+        <select id="filter_tag" onchange="renderBrowseList()"><option value="">タグで絞る</option></select>
+        <select id="sort_by" onchange="renderBrowseList()"><option value="new">新着順</option><option value="score_asc">必要スコア↑</option><option value="score_desc">必要スコア↓</option><option value="pop">人気順</option></select>
+      </div>
+
+      <div id="browse_list_container"></div>
+
+      <div style="margin-top:12px" class="controls">
+        <button onclick="showPage('page-home')">ホームへ戻る</button>
+      </div>
+    </div>
+
+    <!-- 共有（出品相当） -->
+    <div id="page-share" class="page">
+      <div style="font-size:22px;margin-bottom:12px">資料を共有する</div>
+      <input id="share_title" placeholder="タイトル">
+      <textarea id="share_detail" placeholder="説明（閲覧許可後に表示）"></textarea>
+      <input id="share_score" placeholder="必要スコア (CS)">
+      <input id="share_tags" placeholder="タグ（カンマ区切り。例: 期末,過去問）">
+      <div class="row" style="align-items:center">
+        <input id="share_publish_ts" placeholder="公開日時（任意・YYYY-MM-DD HH:MM）">
+        <button class="smallBtn" onclick="setPublishNow()">今すぐ公開</button>
+      </div>
+      <div class="controls">
+        <button onclick="handleShare()">共有する</button>
+        <button onclick="showPage('page-home')">戻る</button>
+      </div>
+      <div id="share_msg" class="small"></div>
+    </div>
+
+    <!-- モーダル領域 -->
+    <div id="modal_area"></div>
+
+    <!-- 自分の利用ログ -->
+    <div id="page-mylogs" class="page">
+      <div style="font-size:22px;margin-bottom:12px">自分の利用ログ</div>
+      <div id="my_logs_list"></div>
+      <div class="controls"><button onclick="showPage('page-home')">ホームへ戻る</button></div>
+    </div>
+
+    <!-- マイページ -->
+    <div id="page-profile" class="page">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:20px">マイページ / 提供資料・理解度フィードバック</div>
+          <div id="profile_sub" class="small"></div>
+        </div>
+        <div class="row">
+          <button onclick="showPage('page-home')">閉じる</button>
+        </div>
+      </div>
+      <div id="profile_body" style="margin-top:12px"></div>
+    </div>
+
+    <!-- 教員用設定 -->
+    <div id="page-teacher" class="page">
+      <div style="font-size:22px;margin-bottom:12px">教員用設定</div>
+      <div class="row">
+        <div class="col">
+          <div class="label">利用者操作</div>
+          <select id="teacher_user_select"></select>
+          <input id="teacher_new_cs" placeholder="新しいCSを入力">
+          <div class="controls">
+            <button onclick="teacherChangeCS()">CS変更</button>
+            <button onclick="teacherRestrictUser()">利用制限</button>
+            <button onclick="teacherUnrestrictUser()">利用制限解除</button>
+          </div>
+          <div id="teacher_msg" class="small"></div>
+        </div>
+
+        <div class="col">
+          <div class="label">監視</div>
+          <button onclick="showFlags()">要確認一覧を見る</button>
+          <button onclick="showPage('page-alllogs')">全利用ログを見る</button>
+          <div class="small" id="teacher_flags"></div>
+        </div>
+      </div>
+      <div class="controls" style="margin-top:12px"><button onclick="showPage('page-home')">戻る</button></div>
+    </div>
+
+    <!-- 全利用ログ（教員用） -->
+    <div id="page-alllogs" class="page">
+      <div style="font-size:22px;margin-bottom:12px">全利用ログ（教員用）</div>
+      <div id="all_logs_list"></div>
+      <div class="controls"><button onclick="showPage('page-teacher')">戻る</button></div>
+    </div>
+
+    <!-- 要確認モーダル -->
+    <div id="flags_modal_area"></div>
+
+  </div>
+</div>
+
+<script>
+/* ===== Data init / helpers (無害化版) ===== */
+(function initAll(){
+  if(!localStorage.learners){
+    localStorage.learners = JSON.stringify({
+      "20140110": { code:"0810", cs:99999, restricted:false, hiddenList:[], flagCount:0, profile:{bio:""} }
+    });
+  }
+  if(!localStorage.resources) localStorage.resources = JSON.stringify([]);
+  if(!localStorage.logs) localStorage.logs = JSON.stringify([]);
+  if(!localStorage.flags) localStorage.flags = JSON.stringify([]);
+  if(!localStorage.messages) localStorage.messages = JSON.stringify([]);
+  if(!localStorage.cancelRequests) localStorage.cancelRequests = JSON.stringify([]);
+  if(!localStorage.watchWords) localStorage.watchWords = JSON.stringify(["spam","違法","禁止ワード"]);
+  buildTagOptions();
+})();
+
+function saveData(key,obj){ localStorage.setItem(key,JSON.stringify(obj)); }
+function loadData(key){ return JSON.parse(localStorage.getItem(key)||'null'); }
+function escapeHtml(s){ if(!s) return ''; return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function nowStr(){ return new Date().toLocaleString(); }
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>{p.style.display='none';p.classList.remove('visible');});
+  const el=document.getElementById(id); if(el){ el.style.display='block'; el.classList.add('visible'); }
+  if(id==='page-home') renderHome();
+  if(id==='page-browse') renderBrowseList();
+  if(id==='page-teacher') populateTeacherUsers();
+  if(id==='page-mylogs') renderMyLogs();
+  if(id==='page-profile') renderProfile(localStorage.currentLearner);
+  if(id==='page-alllogs') renderAllLogs();
+}
+
+/* ===== 認証・登録 ===== */
+function handleEnroll(){
+  const id=document.getElementById('enr_learnerno').value.trim();
+  const code=document.getElementById('enr_code').value.trim();
+  const msg=document.getElementById('enr_msg'); msg.textContent='';
+  if(!id || id.length!==8){ msg.textContent='学習者番号は8桁で入力してください'; return; }
+  if(!code){ msg.textContent='確認コードを入力してください'; return; }
+  const learners = loadData('learners') || {};
+  if(learners[id]){ msg.textContent='その番号は既に使われています'; return; }
+  learners[id] = { code:code, cs:200, restricted:false, hiddenList:[], flagCount:0, profile:{bio:""} };
+  saveData('learners', learners);
+  localStorage.currentLearner = id;
+  showPage('page-home');
+}
+function handleAuth(){
+  const id=document.getElementById('auth_learnerno').value.trim();
+  const code=document.getElementById('auth_code').value.trim();
+  const msg=document.getElementById('auth_msg'); msg.textContent='';
+  const learners = loadData('learners') || {};
+  if(!learners[id] || learners[id].code !== code || learners[id].restricted){ msg.textContent='番号または確認コードが違うか利用制限されています'; return; }
+  localStorage.currentLearner = id;
+  document.getElementById('topUser').innerText = `利用者: ${id}`;
+  toggleTeacherUI();
+  showPage('page-home');
+}
+function endSession(){ localStorage.removeItem('currentLearner'); document.getElementById('topUser').innerText=''; document.getElementById('teacherBox').style.display='none'; showPage('page-auth'); }
+function toggleTeacherUI(){
+  const cur = localStorage.currentLearner;
+  if(cur === '20140110'){ document.getElementById('teacherBox').style.display='block'; } else document.getElementById('teacherBox').style.display='none';
+}
+
+/* ===== Home ===== */
+function renderHome(){
+  const cur = localStorage.currentLearner;
+  if(!cur){ showPage('page-auth'); return; }
+  const learners = loadData('learners');
+  if(!learners[cur]){ showPage('page-auth'); return; }
+  document.getElementById('home_user').innerText = cur;
+  document.getElementById('home_cs').innerText = `${learners[cur].cs} CS`;
+  document.getElementById('topUser').innerText = `利用者: ${cur}`;
+  toggleTeacherUI();
+}
+
+/* ===== Tags ===== */
+function buildTagOptions(){
+  const resources = loadData('resources') || [];
+  const tags = new Set();
+  resources.forEach(it => (it.tags||[]).forEach(t => tags.add(t)));
+  const sel = document.getElementById('filter_tag');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">タグで絞る</option>';
+  Array.from(tags).sort().forEach(t => {
+    const o = document.createElement('option'); o.value=t; o.textContent=t; sel.appendChild(o);
+  });
+}
+
+/* ===== 共有（出品相当） ===== */
+function setPublishNow(){ document.getElementById('share_publish_ts').value = (new Date()).getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')+' '+String(new Date().getHours()).padStart(2,'0')+':'+String(new Date().getMinutes()).padStart(2,'0'); }
+function handleShare(){
+  const title = document.getElementById('share_title').value.trim();
+  const detail = document.getElementById('share_detail').value.trim();
+  const score = Number(document.getElementById('share_score').value);
+  const tagsRaw = document.getElementById('share_tags').value.trim();
+  const publishTs = document.getElementById('share_publish_ts').value.trim();
+  const msg = document.getElementById('share_msg'); msg.textContent='';
+  if(!title){ msg.textContent='タイトルを入力してください'; return; }
+  if(isNaN(score) || score<=0){ msg.textContent='必要CSを正しく入力してください'; return; }
+  const watchWords = loadData('watchWords') || [];
+  for(const bw of watchWords){
+    if(title.includes(bw) || detail.includes(bw)){ msg.textContent='要確認ワードが含まれています'; return; }
+  }
+  const learners = loadData('learners');
+  const cur = localStorage.currentLearner;
+  if(!cur || !learners[cur]){ msg.textContent='利用者認証してください'; return; }
+  const resources = loadData('resources') || [];
+  const tags = tagsRaw? tagsRaw.split(',').map(s=>s.trim()).filter(Boolean) : [];
+  const publishAt = publishTs ? (new Date(publishTs).getTime() || Date.now()) : Date.now();
+  const newRes = {
+    id: 'rs'+Date.now()+Math.floor(Math.random()*999),
+    title, detail, score, provider:cur, createdAt:Date.now(),
+    publishAt, tags, memos:[], avgFeedback:0, feedbacks:[], views:0, sharedCount:0, accessedBy:[]
+  };
+  resources.unshift(newRes);
+  saveData('resources', resources);
+  buildTagOptions();
+  msg.textContent='共有しました';
+  setTimeout(()=>{ document.getElementById('share_title').value=''; document.getElementById('share_detail').value=''; document.getElementById('share_score').value=''; document.getElementById('share_tags').value=''; document.getElementById('share_publish_ts').value=''; showPage('page-home'); },700);
+  autoDetectAnomalies(newRes);
+}
+
+/* ===== 自動検出 / フラグ ===== */
+function autoDetectAnomalies(res){
+  // duplicate title check
+  const resources = loadData('resources') || [];
+  const sameTitle = resources.filter(it=>it.title === res.title).length;
+  if(sameTitle > 3) {
+    addFlag({ reporter:'system', targetResId:res.id, provider:res.provider, reason:'同一タイトルの大量共有の疑い', time:Date.now(), auto:true });
+  }
+  // score anomaly: compare median score
+  const scores = resources.map(it=>it.score).filter(p=>p>0);
+  const median = medianOf(scores);
+  if(scores.length>5 && (res.score > median*5 || res.score < Math.max(1, median/5))){
+    addFlag({ reporter:'system', targetResId:res.id, provider:res.provider, reason:'必要CSが異常', time:Date.now(), auto:true });
+  }
+}
+function medianOf(arr){
+  if(!arr.length) return 0;
+  const a = arr.slice().sort((x,y)=>x-y);
+  const mid = Math.floor(a.length/2);
+  return a.length%2 ? a[mid] : (a[mid-1]+a[mid])/2;
+}
+
+/* ===== 閲覧 / 検索 ===== */
+function renderBrowseList(){
+  const container = document.getElementById('browse_list_container'); container.innerHTML='';
+  const q = (document.getElementById('browse_search').value||'').toLowerCase();
+  const tagFilter = document.getElementById('filter_tag').value;
+  const sortBy = document.getElementById('sort_by').value;
+  let resources = loadData('resources') || [];
+  const now = Date.now();
+  resources = resources.filter(it => (it.publishAt||0) <= now);
+  resources = resources.filter(it => {
+    const byTitle = it.title.toLowerCase().includes(q);
+    const byProvider = it.provider.toLowerCase().includes(q);
+    const byTag = (it.tags||[]).some(t=>t.toLowerCase().includes(q));
+    const tagOk = !tagFilter || (it.tags||[]).includes(tagFilter);
+    return (byTitle || byProvider || byTag) && tagOk;
+  });
+  if(sortBy==='score_asc') resources.sort((a,b)=>a.score-b.score);
+  else if(sortBy==='score_desc') resources.sort((a,b)=>b.score-a.score);
+  else if(sortBy==='pop') resources.sort((a,b)=>popularity(b)-popularity(a));
+  else resources.sort((a,b)=>b.createdAt - a.createdAt);
+
+  const learners = loadData('learners') || {};
+  const cur = localStorage.currentLearner;
+  resources.forEach((it, idx) => {
+    const div = document.createElement('div'); div.className='item';
+    const fb = it.feedbacks && it.feedbacks.length ? (average(it.feedbacks).toFixed(1)) : '0.0';
+    const detailDisplay = (it.accessedBy||[]).includes(cur) ? escapeHtml(it.detail) : '(アクセス取得で詳細を表示)';
+    const tagsHtml = (it.tags||[]).map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join(' ');
+    div.innerHTML = `<h3>${escapeHtml(it.title)} <span class="small">(${fb}★)</span> <span class="right small">${tagsHtml}</span></h3>
+      <div class="meta">${detailDisplay}</div>
+      <div class="meta">必要CS: <b>${it.score} CS</b>　提供: <a href="#" onclick="viewProfile('${it.provider}');return false;">${escapeHtml(it.provider)}</a></div>
+      <div class="meta small">人気: ${popularity(it).toFixed(1)}（views:${it.views||0} shared:${it.sharedCount||0}）</div>
+      <div style="margin-top:8px">
+        ${it.provider !== cur ? `<button onclick="acquireAccess('${it.id}')">アクセス取得</button> <button onclick="flagRes('${it.id}')">要確認を報告</button>` : '<span class="small">（自分の共有）</span>'}
+        <button onclick="openResDetail('${it.id}')">詳細</button>
+      </div>
+      <div style="margin-top:8px"><input id="memo_in_${it.id}" placeholder="メモ" style="width:70%"/><button onclick="addMemo('${it.id}')">投稿</button></div>
+      <div id="memos_${it.id}" class="small">${(it.memos||[]).map(c=>escapeHtml(c.user)+': '+escapeHtml(c.text)).join('<br>')}</div>`;
+    container.appendChild(div);
+    // increment view count lightly (unique views not tracked)
+    it.views = (it.views||0) + 0.2;
+  });
+  // persist updated views
+  saveData('resources', resources);
+}
+
+function popularity(it){
+  const views = it.views||0;
+  const shared = it.sharedCount||0;
+  const memos = (it.memos||[]).length;
+  const rating = (it.feedbacks && it.feedbacks.length) ? average(it.feedbacks) : 0;
+  return views*0.1 + shared*5 + memos*0.5 + rating*2;
+}
+function average(arr){ if(!arr || !arr.length) return 0; return arr.reduce((a,b)=>a+b,0)/arr.length; }
+
+function acquireAccess(resId){
+  const learners = loadData('learners');
+  const resources = loadData('resources');
+  const cur = localStorage.currentLearner;
+  if(!cur){ alert('利用者認証してください'); showPage('page-auth'); return; }
+  const idx = resources.findIndex(i=>i.id===resId);
+  if(idx<0){ alert('資料が見つかりません'); renderBrowseList(); return; }
+  const it = resources[idx];
+  if(learners[cur].cs < it.score){ alert('CSが足りません'); return; }
+  // hidden list check
+  if((learners[cur].hiddenList||[]).includes(it.provider)){ alert('この提供者を非表示設定しています'); return; }
+  learners[cur].cs -= it.score;
+  if(learners[it.provider]) learners[it.provider].cs += it.score;
+  it.accessedBy = it.accessedBy || []; it.accessedBy.push(cur);
+  it.sharedCount = (it.sharedCount||0) + 1;
+  saveData('learners', learners);
+  resources[idx] = it; saveData('resources', resources);
+  const logs = loadData('logs')||[]; logs.unshift({ id:'l'+Date.now(), accessor:cur, provider:it.provider, resource:it.title, score:it.score, time:Date.now() }); saveData('logs', logs);
+  alert('アクセス取得完了。利用ログと資料の説明を確認してください。');
+  renderBrowseList(); renderMyLogs(); renderAllLogs();
+}
+
+function addMemo(resId){
+  const txt = (document.getElementById('memo_in_'+resId).value||'').trim();
+  if(!txt){ alert('メモを入力してください'); return; }
+  const resources = loadData('resources');
+  const it = resources.find(i=>i.id===resId);
+  if(!it) return;
+  it.memos = it.memos || []; it.memos.push({ user: localStorage.currentLearner, text:txt, time:Date.now() });
+  saveData('resources', resources);
+  renderBrowseList();
+}
+
+/* ===== フラグ（要確認） ===== */
+function flagRes(resId){
+  const reason = prompt('要確認理由を入力してください（省略可）') || '';
+  addFlag({ reporter: localStorage.currentLearner || 'guest', targetResId:resId, provider: getRes(resId).provider, reason, time:Date.now(), auto:false });
+  alert('報告しました（教員が確認します）');
+}
+function addFlag(obj){
+  const flags = loadData('flags') || []; flags.unshift(obj); saveData('flags', flags);
+  // increment provider flagCount
+  const learners = loadData('learners');
+  if(obj.provider && learners[obj.provider]){ learners[obj.provider].flagCount = (learners[obj.provider].flagCount||0) + 1; saveData('learners', learners); }
+}
+function showFlags(){
+  const flags = loadData('flags') || [];
+  let html = '<div class="modal"><h3>要確認一覧</h3><div class="small">';
+  if(!flags.length) html += '要確認なし';
+  else flags.forEach(r=> html += `${new Date(r.time).toLocaleString()} / 報告者:${escapeHtml(r.reporter)} / 対象:${escapeHtml((getRes(r.targetResId)||{title:"(削除)"}).title)} / 提供:${escapeHtml(r.provider)} / 理由:${escapeHtml(r.reason)}${r.auto? ' [自動]':''}<br>` );
+  html += '</div><div style="margin-top:12px"><button onclick="closeFlags()">閉じる</button></div></div>';
+  document.getElementById('flags_modal_area').innerHTML = `<div class="overlay" onclick="closeFlags()"></div>` + html;
+}
+function closeFlags(){ document.getElementById('flags_modal_area').innerHTML=''; }
+
+/* ===== 資料詳細 / プロフィール ===== */
+function getRes(id){ const resources = loadData('resources')||[]; return resources.find(i=>i.id===id); }
+
+function openResDetail(id){
+  const it = getRes(id);
+  if(!it){ alert('見つかりません'); return; }
+  const cur = localStorage.currentLearner;
+  const detail = (it.accessedBy||[]).includes(cur) ? escapeHtml(it.detail) : '(アクセス取得で閲覧可能)';
+  let feedbackHtml = '';
+  if(it.feedbacks && it.feedbacks.length) feedbackHtml = `平均 ${average(it.feedbacks).toFixed(1)}★ (${it.feedbacks.length}件)`;
+  const html = `<div class="overlay" onclick="closeModal()"></div>
+    <div class="modal">
+      <h3>${escapeHtml(it.title)} <span class="small">(${escapeHtml(it.provider)})</span></h3>
+      <div class="small">必要CS: ${it.score} CS　人気: ${popularity(it).toFixed(1)}</div>
+      <div style="margin-top:10px">${detail}</div>
+      <div style="margin-top:10px">${feedbackHtml}</div>
+      <div style="margin-top:10px"><b>メモ</b><div class="small">${(it.memos||[]).map(c=>escapeHtml(c.user)+': '+escapeHtml(c.text)).join('<br>')||'なし'}</div></div>
+      <div style="margin-top:12px">${ it.accessedBy && it.accessedBy.includes(cur) ? `<label>理解度フィードバック: <select id="fb_sel"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label><button onclick="submitFeedback('${id}')">送信</button>` : ''}</div>
+      <div style="margin-top:12px"><button onclick="closeModal()">閉じる</button></div>
+    </div>`;
+  document.getElementById('modal_area').innerHTML = html;
+}
+function closeModal(){ document.getElementById('modal_area').innerHTML=''; }
+
+function submitFeedback(resId){
+  const v = Number(document.getElementById('fb_sel').value);
+  const resources = loadData('resources'); const it = resources.find(i=>i.id===resId);
+  if(!it){ alert('資料が見つかりません'); return; }
+  it.feedbacks = it.feedbacks || []; it.feedbacks.push(v); it.avgFeedback = average(it.feedbacks); saveData('resources', resources); closeModal(); renderBrowseList();
+}
+
+/* ===== プロフィール ===== */
+function viewProfile(userId){ localStorage.viewLearner = userId; showPage('page-profile'); }
+function renderProfile(userId){
+  userId = userId || localStorage.currentLearner;
+  const learners = loadData('learners');
+  const u = learners[userId];
+  if(!u){ document.getElementById('profile_body').innerHTML = '<div class="small">利用者が存在しません</div>'; return; }
+  const resources = (loadData('resources')||[]).filter(i=>i.provider===userId);
+  const shared = resources.filter(i=>i.sharedCount>0).length;
+  const avgFeedback = (()=>{ const feedbacks = resources.flatMap(i=>i.feedbacks||[]); return feedbacks.length ? average(feedbacks).toFixed(2) : '0.0'; })();
+  const flags = u.flagCount || 0;
+  let html = `<div><b>${escapeHtml(userId)}</b>　CS: ${u.cs}　提供数: ${resources.length}　共有済: ${shared}　平均理解度: ${avgFeedback}　要確認: ${flags}</div>`;
+  html += `<div style="margin-top:10px"><b>最近の共有</b></div>`;
+  resources.slice(0,10).forEach(it => {
+    html += `<div class="item"><h3>${escapeHtml(it.title)}</h3><div class="meta">必要CS:${it.score} CS　公開:${new Date(it.publishAt||it.createdAt).toLocaleString()}</div>
+    <div><button onclick="openResDetail('${it.id}')">詳細</button></div></div>`;
+  });
+  document.getElementById('profile_body').innerHTML = html;
+  document.getElementById('profile_sub').innerText = userId === localStorage.currentLearner ? 'あなたのプロフィール' : `利用者: ${userId}`;
+}
+
+/* ===== 利用ログ表示 ===== */
+function renderMyLogs(){
+  const cur = localStorage.currentLearner;
+  const logs = loadData('logs')||[];
+  const mine = logs.filter(h => h.accessor===cur || h.provider===cur);
+  const container = document.getElementById('my_logs_list');
+  container.innerHTML = '';
+  if(mine.length===0){ container.innerHTML = '<div class="small">利用ログがありません</div>'; return; }
+  mine.forEach(h=>{
+    const div = document.createElement('div'); div.className='item';
+    div.innerHTML = `<div>${new Date(h.time).toLocaleString()} / 資料:${escapeHtml(h.resource)} / 閲覧者:${escapeHtml(h.accessor)} / 提供:${escapeHtml(h.provider)} / 必要CS:${h.score} CS</div>`;
+    container.appendChild(div);
+  });
+}
+
+function renderAllLogs(){
+  const logs = loadData('logs') || [];
+  const cont = document.getElementById('all_logs_list');
+  cont.innerHTML = '';
+  if(logs.length===0){ cont.innerHTML = '<div class="small">利用ログなし</div>'; return; }
+  logs.forEach(h=>{
+    const div = document.createElement('div'); div.className='item';
+    div.innerHTML = `<div>${new Date(h.time).toLocaleString()} / 資料:${escapeHtml(h.resource)} / 閲覧者:${escapeHtml(h.accessor)} / 提供:${escapeHtml(h.provider)} / 必要CS:${h.score} CS</div>`;
+    cont.appendChild(div);
+  });
+}
+
+/* ===== 教員用機能 ===== */
+function populateTeacherUsers(){
+  const learners = loadData('learners') || {}; const sel = document.getElementById('teacher_user_select'); sel.innerHTML='';
+  Object.keys(learners).forEach(u=>{ const opt = document.createElement('option'); opt.value=u; opt.textContent = `${u} — CS:${learners[u].cs} ${learners[u].restricted ? '(利用制限)' : ''}`; sel.appendChild(opt); });
+}
+function teacherChangeCS(){
+  const sel = document.getElementById('teacher_user_select'); const target = sel.value;
+  const val = Number(document.getElementById('teacher_new_cs').value);
+  if(!target || isNaN(val)){ document.getElementById('teacher_msg').innerText='有効なCSを入力'; return; }
+  const learners = loadData('learners'); learners[target].cs = val; saveData('learners', learners); populateTeacherUsers(); document.getElementById('teacher_msg').innerText='CS変更完了';
+}
+function teacherRestrictUser(){ const sel = document.getElementById('teacher_user_select'); const target = sel.value; if(!target) return; const learners = loadData('learners'); learners[target].restricted = true; saveData('learners', learners); populateTeacherUsers(); document.getElementById('teacher_msg').innerText='利用制限を適用しました'; }
+function teacherUnrestrictUser(){ const sel = document.getElementById('teacher_user_select'); const target = sel.value; if(!target) return; const learners = loadData('learners'); learners[target].restricted = false; saveData('learners', learners); populateTeacherUsers(); document.getElementById('teacher_msg').innerText='利用制限を解除しました'; }
+
+/* ===== フラグ閲覧（教員パネルからの呼び出し） ===== */
+function showFlagsInPanel(){
+  showFlags(); // 同じモーダルを利用
+}
+
+/* ===== ユーティリティ（重複防止で1つに統一） ===== */
+function loadDataDefault(key,def){ const v = localStorage.getItem(key); return v? JSON.parse(v) : def; }
+function loadData(key){ return loadDataDefault(key, null); }
+function saveData(key,obj){ localStorage.setItem(key, JSON.stringify(obj)); }
+
+/* ===== 非表示設定 / メッセージ（簡易） ===== */
+/* 非表示設定: hiddenList に provider を入れる */
+function hideProvider(target){
+  const cur = localStorage.currentLearner; if(!cur) return;
+  const learners = loadData('learners'); learners[cur].hiddenList = learners[cur].hiddenList || []; if(!learners[cur].hiddenList.includes(target)) learners[cur].hiddenList.push(target); saveData('learners', learners); alert('非表示設定しました'); renderProfile(cur);
+}
+function unhideProvider(target){
+  const cur = localStorage.currentLearner; if(!cur) return;
+  const learners = loadData('learners'); learners[cur].hiddenList = learners[cur].hiddenList || []; learners[cur].hiddenList = learners[cur].hiddenList.filter(x=>x!==target); saveData('learners', learners); alert('非表示解除'); renderProfile(cur);
+}
+
+/* ===== 要確認ワード管理（教員） ===== */
+function addWatchWord(word){
+  const ww = loadData('watchWords')||[]; if(!ww.includes(word)) { ww.push(word); saveData('watchWords', ww); alert('追加しました'); } else alert('既にあります');
+}
+function removeWatchWord(word){
+  let ww = loadData('watchWords')||[]; ww = ww.filter(w=>w!==word); saveData('watchWords', ww); alert('削除しました');
+}
+
+/* ===== 初期表示 ===== */
+showPage('page-auth');
+</script>
+</body>
+</html>
